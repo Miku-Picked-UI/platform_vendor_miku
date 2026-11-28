@@ -47,8 +47,53 @@ LOCAL_MODULE_TAGS := optional
 LOCAL_REQUIRED_MODULES := $(_img_modules) $(_anim_modules)
 include $(BUILD_PHONY_PACKAGE)
 
+### miku_charger_res_images_vendor ###
+define _add-vendor-charger-image
+include $$(CLEAR_VARS)
+LOCAL_MODULE := miku_charger_res_images_vendor_$(notdir $(1))
+LOCAL_MODULE_STEM := $(notdir $(1))
+_vendor_img_modules += $$(LOCAL_MODULE)
+LOCAL_SRC_FILES := $1
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_CLASS := ETC
+LOCAL_MODULE_PATH := $$(TARGET_OUT_VENDOR)/etc/res/images/charger
+LOCAL_VENDOR_MODULE := true
+include $$(BUILD_PREBUILT)
+endef
+
+_vendor_img_modules :=
+$(foreach _img, $(call find-subdir-subdir-files, "images/charger", "*.png"), \
+  $(eval $(call _add-vendor-charger-image,$(_img))))
+
+define _add-vendor-charger-animation-file
+include $$(CLEAR_VARS)
+LOCAL_MODULE := miku_charger_res_values_vendor_$(notdir $(1))
+LOCAL_MODULE_STEM := $(notdir $(1))
+_vendor_anim_modules += $$(LOCAL_MODULE)
+LOCAL_SRC_FILES := $1
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_CLASS := ETC
+LOCAL_MODULE_PATH := $$(TARGET_OUT_VENDOR)/etc/res/values/charger
+LOCAL_VENDOR_MODULE := true
+include $$(BUILD_PREBUILT)
+endef
+
+_vendor_anim_modules :=
+$(foreach _txt, $(call find-subdir-subdir-files, "values/charger", "*.txt"), \
+  $(eval $(call _add-vendor-charger-animation-file,$(_txt))))
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := miku_charger_res_images_vendor
+LOCAL_MODULE_TAGS := optional
+LOCAL_REQUIRED_MODULES := $(_vendor_img_modules) $(_vendor_anim_modules)
+include $(BUILD_PHONY_PACKAGE)
+
 _add-product-charger-image :=
 _add-product-charger-animation-file :=
+_add-vendor-charger-image :=
+_add-vendor-charger-animation-file :=
 _img_modules :=
 _anim_modules :=
+_vendor_img_modules :=
+_vendor_anim_modules :=
 endif # LOCAL_CHARGER_NO_UI
