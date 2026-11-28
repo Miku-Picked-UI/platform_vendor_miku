@@ -8,64 +8,40 @@ percent_display: c c 230 255 252 255 charger/main_font
 
 fail: charger/battery_fail
 
-# frame: disp_time min_level max_level (60 seamless frames @ 40 ms = 25 fps)
-frame: 4 0 100 # 0
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 5
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 10
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 15
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 20
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 25
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 30
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 35
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 40
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 45
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 50
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100 # 55
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
-frame: 4 0 100
+# frame: disp_time(ms) min_level max_level (36 seamless frames @ 40 ms = 25 fps)
+frame: 40 0 100 # 0
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100 # 5
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100 # 10
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100 # 15
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100 # 20
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100 # 25
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100 # 30
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
+frame: 40 0 100
