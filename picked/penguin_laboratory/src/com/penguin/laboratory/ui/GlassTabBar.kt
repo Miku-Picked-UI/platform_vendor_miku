@@ -82,31 +82,76 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-// A droplet of glass: magnifies what's under it, pulls the rim in like the edge of a lens, and
-// splits the colours slightly there.
+// QWEA0/Liquid-Glass-Android (v2.0) SDF lens droplet: inverse-power falloff, inward refraction,
+// per-channel chromatic dispersion, vibrancy saturation and two-lobe normal-lit specular rim.
 private const val BUBBLE =
     """
 uniform shader content;
 uniform float2 size;
 uniform float radius;
-uniform float depth;
+uniform float bevel;
+uniform float refractPx;
 uniform float zoom;
-uniform float chroma;
-half4 main(float2 p) {
-    float2 c = size * 0.5;
-    float2 q = abs(p - c) - (c - radius);
-    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-    float t = clamp(1.0 + d / depth, 0.0, 1.0);
-    t = t * t;
-    float2 dir = p - c;
-    dir = dir / max(length(dir), 1.0);
-    float2 s = c + (p - c) / zoom - dir * t * depth * 0.9;
-    if (chroma <= 0.0) {
-        return content.eval(s);
+uniform float dispersion;
+uniform float specStrength;
+uniform float rimBandMax;
+float sdRoundedBox(float2 p, float2 b, float r) {
+    float2 q = abs(p) - b + r;
+    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
+}
+half4 main(float2 coord) {
+    float2 halfSize = size * 0.5;
+    float r = min(radius, min(halfSize.x, halfSize.y));
+    float2 p = coord - halfSize;
+    float d = sdRoundedBox(p, halfSize, r);
+    float2 n = float2(
+        sdRoundedBox(p + float2(1.0, 0.0), halfSize, r) -
+            sdRoundedBox(p - float2(1.0, 0.0), halfSize, r),
+        sdRoundedBox(p + float2(0.0, 1.0), halfSize, r) -
+            sdRoundedBox(p - float2(0.0, 1.0), halfSize, r));
+    float nLen = length(n);
+    n = (nLen > 0.0001) ? (n / nLen) : float2(0.0, -1.0);
+
+    float t = clamp(-d / max(bevel, 1.0), 0.0, 1.0);
+    float gB = pow(5.0, -2.0);
+    float slope = (pow(1.0 + 4.0 * t, -2.0) - gB) / (1.0 - gB);
+    float2 base = halfSize + p / zoom;
+    float2 offset = -n * (slope * refractPx);
+    float2 lo = float2(1.0);
+    float2 hi = max(size - float2(1.0), lo);
+    float2 cR = clamp(base + offset * (1.0 - dispersion * slope), lo, hi);
+    float2 cG = clamp(base + offset, lo, hi);
+    float2 cB = clamp(base + offset * (1.0 + dispersion * slope), lo, hi);
+
+    half4 gSample = content.eval(cG);
+    float a = float(gSample.a);
+    float3 col;
+    if (dispersion > 0.001 && slope > 0.001) {
+        col = float3(content.eval(cR).r, gSample.g, content.eval(cB).b);
+    } else {
+        col = float3(gSample.rgb);
     }
-    float2 ca = dir * t * chroma;
-    half4 g = content.eval(s);
-    return half4(content.eval(s + ca).r, g.g, content.eval(s - ca).b, g.a);
+    if (specStrength <= 0.001) {
+        return half4(half3(clamp(col, float3(0.0), float3(a))), half(a));
+    }
+
+    float lum = dot(col, float3(0.2126, 0.7152, 0.0722));
+    float satNow = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+    float room = 1.0 - smoothstep(0.2, 0.85, satNow);
+    float hl = 1.0 - smoothstep(0.75, 0.98, lum);
+    float amount = 1.0 + 0.4 * mix(0.3, 1.0, room * hl);
+    col = clamp(mix(float3(lum), col, amount), float3(0.0), float3(1.0));
+
+    float facing = dot(n, -float2(0.866, 0.5));
+    float lobeF = facing > 0.0 ? pow(facing, 4.5) : 0.0;
+    float lobeB = facing < 0.0 ? pow(-facing, 4.5) : 0.0;
+    float bandW = clamp(bevel * 0.3, 2.0, rimBandMax);
+    float glowIn = clamp((-d - 1.0) / 2.0, 0.0, 1.0);
+    float gBase = clamp(1.0 - (-d - 3.0) / bandW, 0.0, 1.0);
+    float glow = glowIn * (gBase > 0.0 ? pow(gBase, 1.5) : 0.0);
+    float hair = clamp(1.0 - abs(d + 1.0) / 2.0, 0.0, 1.0);
+    col += float3((hair * 0.70 * (lobeF + lobeB) + glow * 0.10 * lobeF) * specStrength);
+    return half4(half3(clamp(col, float3(0.0), float3(1.0))), 1.0);
 }
 """
 
@@ -240,12 +285,21 @@ internal fun GlassTabBar(
                 val h = rowPx * (1f + 0.38f * s) * (1f - stretch * 0.35f)
                 return LensFrame(left + itemPx / 2f - w / 2f, rowPx / 2f - h / 2f, w, h, s)
             }
-            fun RuntimeShader.configure(f: LensFrame) {
+            fun RuntimeShader.configure(f: LensFrame, spec: Float) {
+                val minDim = minOf(f.w, f.h)
+                val refPx = with(density) { 110.dp.toPx() }
+                val bevelEff = maxOf(minOf(48f, minDim * 0.3f), 2f)
+                val refractCap = 0.7f * minDim * minOf(1f, minDim / refPx)
+                val refractEff = minOf(160f * (1f + 0.6f * f.swell), refractCap)
+                val rimBandMax = maxOf(minOf(6f, minDim * 0.05f), 2f)
                 setFloatUniform("size", f.w, f.h)
                 setFloatUniform("radius", f.h / 2f)
-                setFloatUniform("depth", with(density) { (7.dp + 7.dp * f.swell).toPx() })
+                setFloatUniform("bevel", bevelEff)
+                setFloatUniform("refractPx", refractEff)
                 setFloatUniform("zoom", 1f + 0.2f * f.swell)
-                setFloatUniform("chroma", with(density) { 2.5.dp.toPx() } * f.swell)
+                setFloatUniform("dispersion", 0.10f * (0.5f + 0.5f * f.swell))
+                setFloatUniform("specStrength", spec)
+                setFloatUniform("rimBandMax", rimBandMax)
             }
             val frost = if (dark) colors.surfaceContainerHigh else Color.White
             val accent = colors.primary
@@ -279,7 +333,7 @@ internal fun GlassTabBar(
                     Modifier.fillMaxSize()
                         .graphicsLayer {
                             val f = frame()
-                            backShader.configure(f)
+                            backShader.configure(f, spec = 1f)
                             val blur = (10.dp * (1f - f.swell) + 4.dp * f.swell).toPx()
                             val bubble = RenderEffect.createRuntimeShaderEffect(backShader, "content")
                             renderEffect =
@@ -310,7 +364,7 @@ internal fun GlassTabBar(
                 // The tabs again, in the accent colour, magnified with the backdrop.
                 Box(
                     Modifier.fillMaxSize().graphicsLayer {
-                        frontShader.configure(frame())
+                        frontShader.configure(frame(), spec = 0f)
                         renderEffect =
                             RenderEffect.createRuntimeShaderEffect(frontShader, "content")
                                 .asComposeRenderEffect()
