@@ -113,8 +113,8 @@ half4 main(float2 coord) {
     n = (nLen > 0.0001) ? (n / nLen) : float2(0.0, -1.0);
 
     float t = clamp(-d / max(bevel, 1.0), 0.0, 1.0);
-    float gB = pow(5.0, -2.0);
-    float slope = (pow(1.0 + 4.0 * t, -2.0) - gB) / (1.0 - gB);
+    float edge = 1.0 - t;
+    float slope = edge * edge;
     float2 base = halfSize + p / zoom;
     float2 offset = -n * (slope * refractPx);
     float2 lo = float2(1.0);
@@ -288,9 +288,9 @@ internal fun GlassTabBar(
             fun RuntimeShader.configure(f: LensFrame, spec: Float) {
                 val minDim = minOf(f.w, f.h)
                 val refPx = with(density) { 110.dp.toPx() }
-                val bevelEff = maxOf(minOf(40f, minDim * 0.30f), 2f)
-                val refractCap = 0.16f * minDim * minOf(1f, minDim / refPx)
-                val refractEff = minOf(22f * (1f + 0.4f * f.swell), refractCap)
+                val bevelEff = maxOf(minOf(38f, minDim * 0.30f), 2f)
+                val refractCap = 0.40f * bevelEff
+                val refractEff = minOf(15f * (1f + 0.35f * f.swell), refractCap)
                 val rimBandMax = maxOf(minOf(6f, minDim * 0.05f), 2f)
                 setFloatUniform("size", f.w, f.h)
                 setFloatUniform("radius", f.h / 2f)
