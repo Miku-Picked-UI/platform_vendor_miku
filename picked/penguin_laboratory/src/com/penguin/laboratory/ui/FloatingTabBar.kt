@@ -112,66 +112,21 @@ fun Modifier.backdropSource(backdrop: Backdrop): Modifier =
             drawLayer(backdrop.layer)
         }
 
-// QWEA0/Liquid-Glass-Android (v2.0) SDF lens shader: inverse-power falloff, inward refraction,
-// per-channel chromatic dispersion, vibrancy saturation, adaptive tint and two-lobe specular rim.
+// Pulls what's under the rim of a rounded shape in towards the middle, as the edge of a lens does.
 private const val LENS =
     """
 uniform shader content;
 uniform float2 size;
 uniform float radius;
-uniform float bevel;
-uniform float refractPx;
-uniform float rimBandMax;
-float sdRoundedBox(float2 p, float2 b, float r) {
-    float2 q = abs(p) - b + r;
-    return length(max(q, float2(0.0))) + min(max(q.x, q.y), 0.0) - r;
-}
-half4 main(float2 coord) {
-    float2 halfSize = size * 0.5;
-    float r = min(radius, min(halfSize.x, halfSize.y));
-    float2 p = coord - halfSize;
-    float d = sdRoundedBox(p, halfSize, r);
-    float2 n = float2(
-        sdRoundedBox(p + float2(1.0, 0.0), halfSize, r) -
-            sdRoundedBox(p - float2(1.0, 0.0), halfSize, r),
-        sdRoundedBox(p + float2(0.0, 1.0), halfSize, r) -
-            sdRoundedBox(p - float2(0.0, 1.0), halfSize, r));
-    float nLen = length(n);
-    n = (nLen > 0.0001) ? (n / nLen) : float2(0.0, -1.0);
-
-    float t = clamp(-d / max(bevel, 1.0), 0.0, 1.0);
-    float gB = pow(5.0, -2.0);
-    float slope = (pow(1.0 + 4.0 * t, -2.0) - gB) / (1.0 - gB);
-    float2 offset = -n * (slope * refractPx);
-    float disp = 0.10;
-    float2 lo = float2(1.0);
-    float2 hi = max(size - float2(1.0), lo);
-    float2 cR = clamp(coord + offset * (1.0 - disp * slope), lo, hi);
-    float2 cG = clamp(coord + offset, lo, hi);
-    float2 cB = clamp(coord + offset * (1.0 + disp * slope), lo, hi);
-    float3 col = float3(content.eval(cR).r, content.eval(cG).g, content.eval(cB).b);
-
-    float lum = dot(col, float3(0.2126, 0.7152, 0.0722));
-    float satNow = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
-    float room = 1.0 - smoothstep(0.2, 0.85, satNow);
-    float hl = 1.0 - smoothstep(0.75, 0.98, lum);
-    float amount = 1.0 + 0.4 * mix(0.3, 1.0, room * hl);
-    col = clamp(mix(float3(lum), col, amount), float3(0.0), float3(1.0));
-
-    float lumT = dot(col, float3(0.2126, 0.7152, 0.0722));
-    float e = smoothstep(0.35, 0.75, lumT);
-    col = mix(col, float3(1.0 - e), 0.14 + 0.08 * e);
-
-    float facing = dot(n, -float2(0.866, 0.5));
-    float lobeF = facing > 0.0 ? pow(facing, 4.5) : 0.0;
-    float lobeB = facing < 0.0 ? pow(-facing, 4.5) : 0.0;
-    float bandW = clamp(bevel * 0.3, 2.0, rimBandMax);
-    float glowIn = clamp((-d - 1.0) / 2.0, 0.0, 1.0);
-    float gBase = clamp(1.0 - (-d - 3.0) / bandW, 0.0, 1.0);
-    float glow = glowIn * (gBase > 0.0 ? pow(gBase, 1.5) : 0.0);
-    float hair = clamp(1.0 - abs(d + 1.0) / 2.0, 0.0, 1.0);
-    col += float3(hair * 0.70 * (lobeF + lobeB) + glow * 0.10 * lobeF);
-    return half4(half3(clamp(col, float3(0.0), float3(1.0))), 1.0);
+uniform float depth;
+half4 main(float2 p) {
+    float2 c = size * 0.5;
+    float2 q = abs(p - c) - (c - radius);
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    float t = clamp(1.0 + d / depth, 0.0, 1.0);
+    float2 dir = p - c;
+    dir = dir / max(length(dir), 1.0);
+    return content.eval(p - dir * t * t * depth * 0.55);
 }
 """
 
@@ -210,16 +165,9 @@ fun GlassSurface(
                     .graphicsLayer {
                         clip = true
                         this.shape = shape
-                        val minDim = minOf(size.width, size.height)
-                        val refPx = with(density) { 110.dp.toPx() }
-                        val bevelEff = maxOf(minOf(48f, minDim * 0.3f), 2f)
-                        val refractEff = minOf(160f, 0.7f * minDim * minOf(1f, minDim / refPx))
-                        val rimBandMax = maxOf(minOf(6f, minDim * 0.05f), 2f)
                         lens.setFloatUniform("size", size.width, size.height)
                         lens.setFloatUniform("radius", size.height / 2f)
-                        lens.setFloatUniform("bevel", bevelEff)
-                        lens.setFloatUniform("refractPx", refractEff)
-                        lens.setFloatUniform("rimBandMax", rimBandMax)
+                        lens.setFloatUniform("depth", with(density) { 14.dp.toPx() })
                         val blur = with(density) { 10.dp.toPx() }
                         renderEffect =
                             RenderEffect.createChainEffect(
