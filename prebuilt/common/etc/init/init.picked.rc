@@ -23,3 +23,17 @@ on property:persist.sys.picked.adblock=1
 
 on property:persist.sys.picked.adblock=0
     umount /system/etc/hosts
+
+# Preload default GCam (AGC 8.4) config and custom library into Download/AGC.8.4
+on property:sys.boot_completed=1 && property:sys.user.0.ce_available=true
+    mkdir /data/media/0/Download 0775 media_rw media_rw
+    mkdir /data/media/0/Download/AGC.8.4 0775 media_rw media_rw
+    mkdir /data/media/0/Download/AGC.8.4/configs 0775 media_rw media_rw
+    mkdir /data/media/0/Download/AGC.8.4/libs 0775 media_rw media_rw
+    copy /product/etc/gcam/JCBv3_S21_EXY_EGOISTv44betaAGC8.4v9.6.agc /data/media/0/Download/AGC.8.4/configs/JCBv3_S21_EXY_EGOISTv44betaAGC8.4v9.6.agc
+    copy /product/etc/gcam/shgv1.2k16.so /data/media/0/Download/AGC.8.4/libs/shgv1.2k16.so
+    chown media_rw media_rw /data/media/0/Download/AGC.8.4/configs/JCBv3_S21_EXY_EGOISTv44betaAGC8.4v9.6.agc
+    chown media_rw media_rw /data/media/0/Download/AGC.8.4/libs/shgv1.2k16.so
+    chmod 0664 /data/media/0/Download/AGC.8.4/configs/JCBv3_S21_EXY_EGOISTv44betaAGC8.4v9.6.agc
+    chmod 0664 /data/media/0/Download/AGC.8.4/libs/shgv1.2k16.so
+    restorecon_recursive /data/media/0/Download/AGC.8.4

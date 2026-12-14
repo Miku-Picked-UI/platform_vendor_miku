@@ -40,7 +40,15 @@ $(call enforce-product-packages-exist-internal,$(lastword $(_include_stack)),pro
 endif
 
 # Applications
-ifneq ($(TARGET_NO_APERTURE),true)
+ifneq ($(TARGET_NO_GCAM),true)
+    ifneq ($(wildcard vendor/miku/gcam/gcam.mk),)
+        $(call inherit-product, vendor/miku/gcam/gcam.mk)
+    else ifneq ($(TARGET_NO_APERTURE),true)
+        PRODUCT_PACKAGES += Aperture
+    else
+        PRODUCT_PACKAGES += Camera2
+    endif
+else ifneq ($(TARGET_NO_APERTURE),true)
     PRODUCT_PACKAGES += Aperture
 else
     PRODUCT_PACKAGES += Camera2
