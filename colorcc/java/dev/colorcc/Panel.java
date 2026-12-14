@@ -2201,7 +2201,7 @@ final class Panel extends FrameLayout {
         double[] dArr = new double[length];
         for (int i = 0; i < length; i++) {
             int i2 = this.renderedSlow;
-            dArr[i] = i2 == 0 ? 0.0d : this.slowStages[i] / i2;
+            dArr[i] = i2 == 0 ? 0.0d : ((double) this.slowStages[i]) / i2;
         }
         StringBuilder sb = new StringBuilder();
         sb.append(String.format(Locale.ROOT, "%s %s: %d of %d frames over 16.7 ms; ColorCC per frame: tick avg %.2f max %.2f ms, draw avg %.2f max %.2f ms; longest gap %.1f ms", this.motionKind, str, Integer.valueOf(this.renderedSlow), Integer.valueOf(this.renderedFrames), Double.valueOf((this.closeWorkNs / 1000000.0d) / this.closeFrames), Double.valueOf(this.closeMaxWorkNs / 1000000.0d), Double.valueOf((this.drawNs / 1000000.0d) / this.closeFrames), Double.valueOf(this.drawMaxNs / 1000000.0d), Double.valueOf(this.closeMaxGapNs / 1000000.0d)));
@@ -2955,7 +2955,7 @@ final class Panel extends FrameLayout {
         }
         this.gravityRead = true;
         long jUptimeMillis = SystemClock.uptimeMillis();
-        if (this.editor.getVisibility() != 0 && jUptimeMillis - this.tiltDrawnAt >= 33) {
+        if (this.editor.getVisibility() != 0 && jUptimeMillis - this.tiltDrawnAt >= 66) {
             float[] fArr3 = this.gravity;
             if (Glass.setLight(fArr3[0] * 2.0f, (-fArr3[1]) - 2.5f)) {
                 this.tiltDrawnAt = jUptimeMillis;
@@ -2981,7 +2981,7 @@ final class Panel extends FrameLayout {
             return;
         }
         this.gravityRead = false;
-        sensorManager.registerListener(this.tilt, defaultSensor, 1, this.main);
+        sensorManager.registerListener(this.tilt, defaultSensor, 2, this.main);
     }
 
     /* JADX INFO: Access modifiers changed from: private */
@@ -11652,7 +11652,7 @@ final class Panel extends FrameLayout {
         /* renamed from: lambda$new$1$dev-colorcc-Panel$Pager, reason: not valid java name */
         /* synthetic */ void m153lambda$new$1$devcolorccPanel$Pager(View view, int i, int i2, int i3, int i4) {
             if (getWidth() > 0) {
-                Panel.this.dots.set(this.pageCount, i / getWidth());
+                Panel.this.dots.set(this.pageCount, ((float) i) / getWidth());
                 applyPageDepth(i);
             }
             layerPages(true);
@@ -11677,9 +11677,12 @@ final class Panel extends FrameLayout {
 
         private void applyPageDepth(int i) {
             int width = getWidth();
+            if (width <= 0) {
+                return;
+            }
             for (int i2 = 0; i2 < this.content.getChildCount(); i2++) {
                 View childAt = this.content.getChildAt(i2);
-                float fClamp = Logic.clamp(Math.abs(i2 - (i / width)));
+                float fClamp = Logic.clamp(Math.abs(i2 - (((float) i) / width)));
                 if (fClamp > 0.99f) {
                     fClamp = 1.0f;
                 }
@@ -11840,7 +11843,7 @@ final class Panel extends FrameLayout {
             }
             boolean zDispatchTouchEvent = super.dispatchTouchEvent(motionEvent);
             if ((actionMasked == 1 || actionMasked == 3) && this.pageCount > 1 && !this.flung && getWidth() > 0) {
-                snapTo(Math.round(getScrollX() / getWidth()));
+                snapTo(Math.round(((float) getScrollX()) / getWidth()));
             }
             return zDispatchTouchEvent;
         }

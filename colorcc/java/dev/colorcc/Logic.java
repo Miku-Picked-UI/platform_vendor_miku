@@ -193,7 +193,10 @@ final class Logic {
     }
 
     static int pageAfterFling(int i, int i2, float f, int i3) {
-        double d = i / i2;
+        if (i2 <= 0) {
+            return 0;
+        }
+        double d = ((double) i) / i2;
         return Math.max(0, Math.min(i3 - 1, (int) (f > 0.0f ? Math.ceil(d) : Math.floor(d))));
     }
 
@@ -769,7 +772,7 @@ final class Logic {
         if (i2 == 0) {
             return 0.0f;
         }
-        return jAbs / i2;
+        return ((float) jAbs) / i2;
     }
 
     static int seekColor(int[] iArr) {

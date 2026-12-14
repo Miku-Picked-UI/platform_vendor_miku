@@ -122,6 +122,9 @@ final class SideSlide implements Choreographer.FrameCallback {
             if (!this.open && !this.running) {
                 return;
             }
+            if (!this.running && this.qsWaitUntil == 0 && Hook.splitField("currentState") < 0) {
+                return;
+            }
             post();
         } catch (Throwable th) {
             Hook.log("side slide stopped: " + th);
